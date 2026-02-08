@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SNAKE GAME - Valentine's Proposal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding : 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #E63946 0%, #C9184A 25%, #B91C5E 50%, #C9184A 75%, #E63946 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(139, 0, 0, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(200, 50, 80, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .heart {
+            position: fixed;
+            color: #ff1493;
+            font-size: 30px;
+            opacity: 0.8;
+            pointer-events: none;
+            animation: float 6s ease-in infinite;
+            z-index: 10;
+        }
+
+        .crying-emoji {
+            position: fixed;
+            font-size: 50px;
+            opacity: 0.9;
+            pointer-events: none;
+            animation: float-crying 8s ease-in infinite;
+            z-index: 10;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+            }
+            90% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(100px);
+                opacity: 0;
+            }
+        }
+
+        @keyframes float-crying {
+            0% {
+                transform: translateY(100vh) translateX(0) scale(1);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.9;
+            }
+            50% {
+                transform: translateY(50vh) translateX(50px) scale(1.1);
+            }
+            90% {
+                opacity: 0.9;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(150px) scale(0.8);
+                opacity: 0;
+            }
+        }
+
+        .game-container {
+            background: rgba(255, 248, 250, 0.98);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(139, 0, 0, 0.4);
+            text-align: center;
+            color: #000;
+            position: relative;
+            z-index: 100;
+            border: 3px solid #ff0000;
+        }
+
+        .title {
+            font-size: 32px;
+            color: #000;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(255, 105, 180, 0.2);
+            font-weight: 900;
+        }
+
+        .score-display {
+            font-size: 18px;
+            color: #000;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        #gameCanvas {
+            border: 3px solid #ff0000;
+            background: linear-gradient(135deg, #FFF0F5 0%, #FFFBFE 50%, #FFF0F5 100%);
+            display: block;
+            margin: 20px auto;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.3), inset 0 0 20px rgba(255, 200, 220, 0.3);
+            border-radius: 10px;
+        }
+
+        .instructions {
+            font-size: 14px;
+            color: #000;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(255, 192, 203, 0.15);
+            border-radius: 8px;
+            border: 2px solid #ff0000;
+            font-weight: 600;
+        }
+
+        .proposal-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .proposal-modal {
+            background: linear-gradient(135deg, #FFE4F0 0%, #FFF0F5 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            color: #000;
+            max-width: 500px;
+            box-shadow: 0 10px 40px rgba(255, 105, 180, 0.25);
+            border: 3px solid #ff0000;
+        }
+
+        .proposal-text {
+            font-size: 28px;
+            margin-bottom: 30px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+            color: #000;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .yes-btn, .no-btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .yes-btn {
+            background: #ff0000;
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 0, 0, 0.3);
+        }
+
+        .yes-btn:hover {
+            background: #ff3333;
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .no-btn {
+            background: #FFD700;
+            color: #000;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+            position: relative;
+            font-weight: bold;
+        }
+
+        .no-btn:hover {
+            background: #ffed4e;
+            transform: scale(1.05);
+        }
+
+        .acceptance-container {
+            display: none;
+        }
+
+        .confirmation-question {
+            font-size: 24px;
+            margin-bottom: 25px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .confirmation-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .confirm-btn {
+            padding: 12px 20px;
+            font-size: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .confirm-yes {
+            background: #ff0000;
+            color: white;
+        }
+
+        .confirm-yes:hover {
+            background: #ff3333;
+            transform: scale(1.03);
+        }
+
+        .confirm-no {
+            background: #87ceeb;
+            color: #000;
+            font-weight: bold;
+        }
+
+        .confirm-no:hover {
+            background: #6bbfe0;
+            transform: scale(1.03);
+        }
+
+        .acceptance-text {
+            font-size: 22px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+            word-wrap: break-word;
+            color: #000;
+            font-weight: 600;
+        }
+
+        .acceptance-text a {
+            color: #ff0000;
+            text-decoration: underline;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .acceptance-text a:hover {
+            color: #ff3333;
+            text-decoration: none;
+        }
+
+        .qr-code-container {
+            margin: 30px 0;
+            display: none;
+            background: rgba(255, 240, 245, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #ff0000;
+        }
+
+        .qr-code-label {
+            font-size: 18px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        #qrCode {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .restart-btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            background: #ff0000;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 0, 0, 0.3);
+        }
+
+        .restart-btn:hover {
+            background: #ff3333;
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .start-btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            background: #ff0000;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(255, 0, 0, 0.3);
+        }
+
+        .start-btn:hover {
+            background: #ff3333;
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .start-btn.hidden {
+            display: none;
+        }
+
+        .game-over-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over-modal {
+            background: linear-gradient(135deg, #FFE4F0 0%, #FFF0F5 100%);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            color: #000;
+            max-width: 500px;
+            box-shadow: 0 10px 40px rgba(255, 105, 180, 0.25);
+            border: 3px solid #ff0000;
+        }
+
+        .game-over-title {
+            font-size: 32px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+            color: #000;
+        }
+
+        .game-over-score {
+            font-size: 24px;
+            margin-bottom: 30px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .game-over-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .game-over-btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .retry-btn {
+            background: #ff0000;
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 0, 0, 0.3);
+        }
+
+        .retry-btn:hover {
+            background: #ff3333;
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 0, 0, 0.5);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+    </style>
+</head>
+<body>
+    <div id="heartsContainer"></div>
+
+    <div class="game-container">
+        <h1 class="title">❤️ <strong>SNAKE GAME</strong> ❤️</h1>
+        <div class="score-display">Score: <span id="score">0</span></div>
+        <button class="start-btn" id="startBtn" onclick="startGame()">START GAME ▶️</button>
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        <div class="instructions">
+            Use ARROW KEYS to control the snake and eat the red apples! 🍎
+        </div>
+    </div>
+
+    <div id="proposalContainer" class="proposal-container">
+        <div class="proposal-modal">
+            <div id="proposalStep">
+                <div class="proposal-text">Would you be my Valentine date, baby?? 🥺💕</div>
+                <div class="button-group">
+                    <button class="yes-btn" onclick="handleYes()">YES ❤️</button>
+                    <button class="no-btn" id="noBtn" onclick="handleNo()">NO ❌</button>
+                </div>
+            </div>
+
+            <div id="confirmationStep" class="acceptance-container">
+                <div class="confirmation-question">Is this your final decision, baby? 🥹💭</div>
+                <div class="confirmation-buttons">
+                    <button class="confirm-btn confirm-yes" onclick="handleYesConfirm()">YES, I'm 100% sure! 💖</button>
+                    <button class="confirm-btn confirm-no" onclick="handleNoConfirm()">NO, Let me think... 🤔</button>
+                </div>
+            </div>
+
+            <div id="acceptanceStep" class="acceptance-container">
+                <div class="acceptance-text" id="acceptanceMessage">Yay! 🎉 I'm the luckiest person ever! Thank you for accepting my proposal, baby! I love you so much! ❤️😘</div>
+                <div class="qr-code-container">
+                    <div class="qr-code-label">📅 Scan for Our Date Agenda</div>
+                    <div id="qrCode"></div>
+                </div>
+                <button class="restart-btn" onclick="restartGame()">Play Again 🎮</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameOverContainer" class="game-over-container">
+        <div class="game-over-modal">
+            <div class="game-over-title">GAME OVER! 😢</div>
+            <div class="game-over-score">Final Score: <span id="finalScore">0</span></div>
+            <div class="game-over-buttons">
+                <button class="game-over-btn retry-btn" onclick="retryGame()">Retry 🎮</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================
+        // SOUND EFFECTS SETUP
+        // ========================
+        
+        function playAppleSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+
+        function playLonganSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const notes = [523.25, 659.25, 783.99];
+            
+            notes.forEach((freq, index) => {
+                setTimeout(() => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = freq;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                }, index * 100);
+            });
+        }
+
+        function playBabyCryingSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const baseFrequencies = [400, 350, 380, 340];
+            
+            baseFrequencies.forEach((freq, index) => {
+                setTimeout(() => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    const lfo = audioContext.createOscillator();
+                    const lfoGain = audioContext.createGain();
+                    
+                    lfo.frequency.value = 5;
+                    lfoGain.gain.value = 50;
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(oscillator.frequency);
+                    
+                    oscillator.frequency.value = freq;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0.25, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    lfo.start(audioContext.currentTime);
+                    
+                    oscillator.stop(audioContext.currentTime + 0.8);
+                    lfo.stop(audioContext.currentTime + 0.8);
+                }, index * 200);
+            });
+        }
+
+        function playDespairSound() {
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const despairFrequencies = [250, 200, 150, 100, 80];
+            
+            despairFrequencies.forEach((freq, index) => {
+                setTimeout(() => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = freq;
+                    oscillator.type = 'triangle';
+                    
+                    gainNode.gain.setValueAtTime(0.35, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.02, audioContext.currentTime + 0.6);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.6);
+                }, index * 120);
+            });
+        }
+
+        // ========================
+        // FLOATING HEARTS & EMOJIS
+        // ========================
+
+        function createFloatingHearts() {
+            const container = document.getElementById('heartsContainer');
+            const hearts = ['❤️', '💕', '💖', '💗', '💝'];
+            
+            setInterval(() => {
+                const heart = document.createElement('div');
+                heart.className = 'heart';
+                heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.animationDuration = (4 + Math.random() * 3) + 's';
+                heart.style.animationDelay = Math.random() * 2 + 's';
+                
+                container.appendChild(heart);
+                
+                setTimeout(() => heart.remove(), 9000);
+            }, 500);
+        }
+
+        function createCryingEmojis() {
+            const container = document.getElementById('heartsContainer');
+            
+            for (let i = 0; i < 8; i++) {
+                setTimeout(() => {
+                    const crying = document.createElement('div');
+                    crying.className = 'crying-emoji';
+                    crying.textContent = '😭';
+                    crying.style.left = Math.random() * 100 + 'vw';
+                    crying.style.animationDuration = (8 + Math.random() * 4) + 's';
+                    crying.style.animationDelay = Math.random() * 1 + 's';
+                    
+                    container.appendChild(crying);
+                    
+                    setTimeout(() => crying.remove(), 12000);
+                }, i * 200);
+            }
+        }
+
+        // ========================
+        // GAME LOGIC
+        // ========================
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const gridSize = 20;
+        const tileCount = canvas.width / gridSize;
+        let snake = [{ x: 10, y: 10 }];
+        let direction = { x: 1, y: 0 };
+        let nextDirection = { x: 1, y: 0 };
+        let apples = [];
+        let applesEaten = 0;
+        let longan = null;
+        let longansEaten = 0;
+        let firstLonganEaten = false;
+        let gameRunning = false;
+        let gameSpeed = 170;
+        let gameInterval;
+
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                    if (direction.y === 0) nextDirection = { x: 0, y: -1 };
+                    break;
+                case 'ArrowDown':
+                    if (direction.y === 0) nextDirection = { x: 0, y: 1 };
+                    break;
+                case 'ArrowLeft':
+                    if (direction.x === 0) nextDirection = { x: -1, y: 0 };
+                    break;
+                case 'ArrowRight':
+                    if (direction.x === 0) nextDirection = { x: 1, y: 0 };
+                    break;
+            }
+            e.preventDefault();
+        });
+
+        function updateGame() {
+            direction = nextDirection;
+            
+            const head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+
+            if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+                gameOver();
+                return;
+            }
+
+            if (snake.some(segment => segment.x === head.x && segment.y === head.y)) {
+                gameOver();
+                return;
+            }
+
+            snake.unshift(head);
+
+            let ateApple = false;
+            apples = apples.filter(apple => {
+                if (apple.x === head.x && apple.y === head.y) {
+                    ateApple = true;
+                    applesEaten++;
+                    playAppleSound();
+                    document.getElementById('score').textContent = applesEaten * 10 + longansEaten * 50;
+                    return false;
+                }
+                return true;
+            });
+
+            if (ateApple) {
+                spawnApple();
+                
+                if (applesEaten === 5 && !firstLonganEaten) {
+                    spawnLongan();
+                }
+                
+                if (applesEaten === 10 && firstLonganEaten) {
+                    spawnLongan();
+                }
+            } else {
+                snake.pop();
+            }
+
+            if (longan && head.x === longan.x && head.y === longan.y) {
+                longansEaten++;
+                playLonganSound();
+                document.getElementById('score').textContent = applesEaten * 10 + longansEaten * 50;
+                
+                for (let i = 0; i < 3; i++) {
+                    const lastSegment = snake[snake.length - 1];
+                    snake.push({ x: lastSegment.x, y: lastSegment.y });
+                }
+                
+                if (longansEaten === 1) {
+                    firstLonganEaten = true;
+                    longan = null;
+                } else if (longansEaten === 2) {
+                    gameRunning = false;
+                    clearInterval(gameInterval);
+                    showProposal();
+                    return;
+                }
+            }
+
+            draw();
+        }
+
+        function spawnApple() {
+            let newApple;
+            let valid = true;
+            do {
+                valid = true;
+                newApple = {
+                    x: Math.floor(Math.random() * tileCount),
+                    y: Math.floor(Math.random() * tileCount)
+                };
+
+                if (snake.some(segment => segment.x === newApple.x && segment.y === newApple.y)) {
+                    valid = false;
+                }
+
+                if (longan && longan.x === newApple.x && longan.y === newApple.y) {
+                    valid = false;
+                }
+            } while (!valid);
+
+            apples.push(newApple);
+        }
+
+        function spawnLongan() {
+            let valid = true;
+            do {
+                valid = true;
+                longan = {
+                    x: Math.floor(Math.random() * tileCount),
+                    y: Math.floor(Math.random() * tileCount)
+                };
+
+                if (snake.some(segment => segment.x === longan.x && segment.y === longan.y)) {
+                    valid = false;
+                }
+
+                if (apples.some(apple => apple.x === longan.x && apple.y === longan.y)) {
+                    valid = false;
+                }
+            } while (!valid);
+        }
+
+        function draw() {
+            const gradient = ctx.createLinearGradient(0, 0, 400, 400);
+            gradient.addColorStop(0, '#FFF0F5');
+            gradient.addColorStop(0.5, '#FFFBFE');
+            gradient.addColorStop(1, '#FFF0F5');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(255, 192, 203, 0.15)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= tileCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * gridSize, 0);
+                ctx.lineTo(i * gridSize, canvas.height);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, i * gridSize);
+                ctx.lineTo(canvas.width, i * gridSize);
+                ctx.stroke();
+            }
+
+            ctx.font = 'bold 12px Arial';
+            ctx.fillStyle = 'black';
+            ctx.fillText('💕', 5, 20);
+            ctx.fillText('💖', canvas.width - 20, 20);
+            ctx.fillText('💗', 5, canvas.height - 5);
+            ctx.fillText('💝', canvas.width - 20, canvas.height - 5);
+
+            // DRAW SNAKE
+            snake.forEach((segment, index) => {
+                ctx.fillStyle = '#ff3333';
+                ctx.shadowColor = '#ff6666';
+                ctx.shadowBlur = 6;
+                ctx.fillRect(
+                    segment.x * gridSize + 2, 
+                    segment.y * gridSize + 2, 
+                    gridSize - 4, 
+                    gridSize - 4
+                );
+                
+                // Head is a heart shape
+                if (index === 0) {
+                    ctx.fillStyle = '#ff0000';
+                    ctx.shadowColor = '#ff6666';
+                    ctx.shadowBlur = 10;
+                    drawHeart(ctx, 
+                        segment.x * gridSize + gridSize / 2, 
+                        segment.y * gridSize + gridSize / 2, 
+                        gridSize - 4);
+                }
+            });
+
+            ctx.shadowColor = 'transparent';
+
+            // Draw apples
+            apples.forEach(apple => {
+                ctx.fillStyle = '#ff0000';
+                ctx.shadowColor = '#ff6666';
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(apple.x * gridSize + gridSize / 2, apple.y * gridSize + gridSize / 2, gridSize / 2 - 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'rgba(255, 180, 180, 0.8)';
+                ctx.shadowColor = 'transparent';
+                ctx.beginPath();
+                ctx.arc(apple.x * gridSize + gridSize / 2 - 2, apple.y * gridSize + gridSize / 2 - 2, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Draw longan
+            if (longan) {
+                ctx.fillStyle = '#ff69b4';
+                ctx.shadowColor = '#FFB6D9';
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+                ctx.arc(longan.x * gridSize + gridSize / 2, longan.y * gridSize + gridSize / 2, gridSize / 2 + 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#ff1493';
+                ctx.shadowColor = 'transparent';
+                ctx.beginPath();
+                ctx.arc(longan.x * gridSize + gridSize / 2, longan.y * gridSize + gridSize / 2, gridSize / 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'rgba(255, 220, 235, 0.7)';
+                ctx.beginPath();
+                ctx.arc(longan.x * gridSize + gridSize / 2 - 2, longan.y * gridSize + gridSize / 2 - 2, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.shadowColor = 'transparent';
+        }
+
+        // HEART DRAWING FUNCTION
+        function drawHeart(ctx, x, y, size) {
+            const lw = size * 0.04;
+            ctx.lineWidth = lw;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+
+            ctx.beginPath();
+            ctx.moveTo(x, y + size / 4);
+            ctx.quadraticCurveTo(x - size / 4, y - size / 8, x - size / 4, y - size / 4);
+            ctx.quadraticCurveTo(x - size / 4, y - size * 3 / 8, x, y - size / 6);
+            ctx.quadraticCurveTo(x + size / 4, y - size * 3 / 8, x + size / 4, y - size / 4);
+            ctx.quadraticCurveTo(x + size / 4, y - size / 8, x, y + size / 4);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            clearInterval(gameInterval);
+            document.getElementById('finalScore').textContent = applesEaten * 10 + longansEaten * 50;
+            document.getElementById('gameOverContainer').style.display = 'flex';
+        }
+
+        function retryGame() {
+            document.getElementById('gameOverContainer').style.display = 'none';
+            restartGame();
+            startGame();
+        }
+
+        function showProposal() {
+            document.getElementById('proposalContainer').style.display = 'flex';
+            document.getElementById('proposalStep').style.display = 'block';
+            document.getElementById('confirmationStep').style.display = 'none';
+            document.getElementById('acceptanceStep').style.display = 'none';
+        }
+
+        let noClickCount = 0;
+
+        function handleNo() {
+            noClickCount++;
+            const noBtn = document.getElementById('noBtn');
+            
+            const randomX = Math.random() * (window.innerWidth - 150);
+            const randomY = Math.random() * (window.innerHeight - 100);
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = randomX + 'px';
+            noBtn.style.top = randomY + 'px';
+            noBtn.style.zIndex = '1001';
+            
+            noBtn.style.animation = 'none';
+            setTimeout(() => {
+                noBtn.style.animation = 'shake 0.3s';
+            }, 10);
+            
+            if (noClickCount > 4) {
+                handleYes();
+            }
+        }
+
+        function handleYes() {
+            document.getElementById('proposalStep').style.display = 'none';
+            document.getElementById('confirmationStep').style.display = 'block';
+        }
+
+        function handleYesConfirm() {
+            document.getElementById('confirmationStep').style.display = 'none';
+            document.getElementById('acceptanceStep').style.display = 'block';
+            
+            const acceptanceMessage = document.getElementById('acceptanceMessage');
+            
+            if (noClickCount > 0) {
+                acceptanceMessage.innerHTML = 'AHHHH OKAYYYYYYYYYYEDDDDD!!!! YOU DON\'T LOVE ME ANYMORE!!!!HMPPPPPPP 🙄😭';
+                playBabyCryingSound();
+                playDespairSound();
+                createCryingEmojis();
+            } else {
+                acceptanceMessage.innerHTML = 'Yay! 🎉 I\'m the luckiest person ever! Thank you for accepting my proposal, baby! I love you so much! ❤️😘 <br><br><a href="https://written-turquoise-glqit7q1gf.edgeone.app/NO%20TITLE.pdf" target="_blank">📄 Click here for a special surprise!</a>';
+            }
+            
+            const qrContainer = document.getElementById('qrCode');
+            qrContainer.innerHTML = '';
+            
+            const dateAgenda = '📅 DATE AGENDA:\n🍽️ Romantic Dinner\n🎬 Movie Time\n🌙 Stargazing\n💝 Special Surprise!';
+            
+            new QRCode(qrContainer, {
+                text: dateAgenda,
+                width: 250,
+                height: 250,
+                colorDark: '#ff1493',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            
+            document.querySelector('.qr-code-container').style.display = 'block';
+        }
+
+        function handleNoConfirm() {
+            document.getElementById('confirmationStep').style.display = 'none';
+            document.getElementById('proposalStep').style.display = 'block';
+            noClickCount = 0;
+        }
+
+        function startGame() {
+            spawnApple();
+            gameRunning = true;
+            gameInterval = setInterval(updateGame, gameSpeed);
+        }
+
+        function restartGame() {
+            snake = [{ x: 10, y: 10 }];
+            direction = { x: 1, y: 0 };
+            nextDirection = { x: 1, y: 0 };
+            apples = [];
+            applesEaten = 0;
+            longan = null;
+            longansEaten = 0;
+            firstLonganEaten = false;
+            gameRunning = false;
+            noClickCount = 0;
+            
+            document.getElementById('score').textContent = '0';
+            document.getElementById('proposalContainer').style.display = 'none';
+            
+            draw();
+        }
+
+        draw();
+        createFloatingHearts();
+    </script>
+</body>
+</html>
